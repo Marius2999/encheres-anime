@@ -48,6 +48,10 @@ ul.rules{margin:0;padding-left:20px;color:var(--mute)}
 .char .anime{display:inline-block;font-family:Bungee,sans-serif;font-size:clamp(16px,2.4vw,22px);background:rgba(0,0,0,.28);padding:4px 14px;border-radius:99px;letter-spacing:.04em}
 .char .name{font-family:Bungee,sans-serif;font-size:clamp(30px,5.2vw,52px);line-height:1.05;margin:14px 0 6px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
 .char .desc{font-size:clamp(15px,1.8vw,18px);opacity:.95;font-weight:600}
+.char .look{display:inline-block;margin-top:12px;color:#fff;background:rgba(0,0,0,.3);padding:6px 14px;border-radius:99px;font-weight:800;font-size:14px;text-decoration:none}
+.char .look:hover{background:rgba(0,0,0,.45)}
+.teams li .n a{color:inherit;text-decoration:none}
+.teams li .n a:hover{text-decoration:underline}
 .char .num{position:absolute;top:12px;right:16px;font-size:13px;opacity:.8;font-weight:700}
 .char.pop{animation:pop .35s}
 @keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -134,7 +138,7 @@ footer{grid-column:1/-1;color:var(--mute);font-size:12px;text-align:center}
     </div>
 
     <div class="stage" id="stage">
-      <div class="char" id="char"><span class="num" id="cNum"></span><span class="anime" id="cAnime"></span><div class="name" id="cName"></div><div class="desc" id="cDesc"></div></div>
+      <div class="char" id="char"><span class="num" id="cNum"></span><span class="anime" id="cAnime"></span><div class="name" id="cName"></div><div class="desc" id="cDesc"></div><a class="look" id="cLook" target="_blank" rel="noopener noreferrer">🔎 Voir le perso</a></div>
       <div class="price"><span class="mute">Enchère actuelle</span><span class="big" id="price">0</span><span class="mute" id="leader">personne</span></div>
       <div class="tbar"><i id="tbar"></i></div>
       <div class="bids">
@@ -389,6 +393,8 @@ Shinra Adolla Burst|ff|84|Vitesse proche de la lumière
 Yuji Black Flash|jjk|76|Frappe d'énergie occulte en chaîne
 Denji Chainsaw Man|csm|70|Tronçonneuses sur la tête et les bras
 Sukuna forme Heian|jjk|99|Forme originelle aux quatre bras et deux visages`;
+// lien vers une recherche d'images (ouvre un nouvel onglet, rien n'est chargé dans le jeu)
+const lookUrl = c => 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(c.name + ' ' + ANIMES[c.a][0]);
 const CH = RAW.trim().split('\n').map((l, i) => { const [name, a, p, desc] = l.split('|'); return { i, name, a, pow: +p, desc }; });
 
 const BUDGET = 100, TEAM = 6, BID_MS = 10000, BUMP_MS = 5000, SOLD_MS = 2200, UNSOLD_MS = 1400;
@@ -528,7 +534,7 @@ function applyState(p) {
   if (shownCur !== p.cur) {
     shownCur = p.cur;
     const el = $('char'); el.style.background = `linear-gradient(135deg, ${col}, ${shade(col)})`;
-    $('cAnime').textContent = an; $('cName').textContent = c.name; $('cDesc').textContent = c.desc; $('cNum').textContent = 'n° ' + p.n;
+    $('cAnime').textContent = an; $('cName').textContent = c.name; $('cDesc').textContent = c.desc; $('cNum').textContent = 'n° ' + p.n; $('cLook').href = lookUrl(c);
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   }
   $('price').textContent = p.price;
@@ -562,7 +568,7 @@ function team(id, list, reveal) {
     const c = CH[t.i], [an, col] = ANIMES[c.a];
     const li = document.createElement('li');
     const d = document.createElement('span'); d.className = 'dot'; d.style.background = col;
-    const n = document.createElement('span'); n.className = 'n'; n.textContent = c.name; const sm = document.createElement('small'); sm.textContent = an; n.appendChild(sm);
+    const n = document.createElement('span'); n.className = 'n'; const lk = document.createElement('a'); lk.href = lookUrl(c); lk.target = '_blank'; lk.rel = 'noopener noreferrer'; lk.textContent = c.name; lk.title = 'Voir à quoi ressemble ' + c.name; n.appendChild(lk); const sm = document.createElement('small'); sm.textContent = an; n.appendChild(sm);
     const p = document.createElement('span'); p.className = 'p';
     if (reveal) { const pw = document.createElement('span'); pw.className = 'pow'; pw.textContent = c.pow; p.appendChild(pw); const s2 = document.createElement('small'); s2.textContent = t.p + ' pièces'; p.appendChild(s2); }
     else p.textContent = t.p + ' 🪙';
