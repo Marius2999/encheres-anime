@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enchères anime</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ff,#140f2e);--panel:light-dark(#ffffff,#1f1844);--ink:light-dark(#1a1238,#f3f0ff);--mute:light-dark(#5d557f,#a9a1d1);--acc:#ffd31a;--acc-ink:#1a1238;--bad:#ff5d73;--good:#2fd48a;--line:light-dark(#ddd6ff,#342a6b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05}
+button,input{font:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 18px;font-weight:800;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;padding:clamp(14px,2vw,28px) max(2vw,12px);display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20px}
+header{grid-column:1/-1}
+header h1{font-size:clamp(26px,4vw,42px);margin:0}
+header p{margin:4px 0 0;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,2vw,26px)}
+.go{background:var(--acc);color:var(--acc-ink)}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:600}
+input.txt{min-height:52px;font-size:20px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row .field{flex:1}
+.center{display:flex;flex-direction:column;gap:14px;max-width:560px;margin:0 auto;padding:16px 0}
+.code{font-family:Bungee,sans-serif;font-size:56px;letter-spacing:.12em;color:var(--acc);text-align:center;text-shadow:0 2px 0 var(--acc-ink)}
+.mute{color:var(--mute)}.small{font-size:14px}
+.msg{min-height:1.5em;font-weight:600;text-align:center}
+.bad{color:var(--bad)}.good{color:var(--good)}
+.hidden{display:none!important}
+ul.rules{margin:0;padding-left:20px;color:var(--mute)}
+/* jeu */
+.players{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pl{background:var(--bg);border-radius:16px;padding:12px 14px;border:2px solid transparent}
+.pl.lead{border-color:var(--acc)}
+.pl .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .money{font-family:Bungee,sans-serif;font-size:28px}
+.pl .slots{display:flex;gap:4px;margin-top:6px}
+.pl .slots i{flex:1;height:8px;border-radius:99px;background:var(--line)}
+.pl .slots i.on{background:var(--good)}
+.stage{margin:16px auto 0;max-width:640px;text-align:center}
+.char{border-radius:22px;padding:22px 18px 18px;color:#fff;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.char .anime{display:inline-block;font-family:Bungee,sans-serif;font-size:clamp(16px,2.4vw,22px);background:rgba(0,0,0,.28);padding:4px 14px;border-radius:99px;letter-spacing:.04em}
+.char .name{font-family:Bungee,sans-serif;font-size:clamp(30px,5.2vw,52px);line-height:1.05;margin:14px 0 6px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.char .desc{font-size:clamp(15px,1.8vw,18px);opacity:.95;font-weight:600}
+.char .num{position:absolute;top:12px;right:16px;font-size:13px;opacity:.8;font-weight:700}
+.char.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.price{display:flex;justify-content:center;align-items:baseline;gap:12px;margin:16px 0 6px;flex-wrap:wrap}
+.price .big{font-size:52px;font-variant-numeric:tabular-nums}
+.tbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.tbar i{display:block;height:100%;width:100%;background:var(--acc);transition:width .1s linear}
+.bids{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.bids button{min-width:96px;font-size:18px}
+.status{min-height:1.6em;font-weight:700;margin-top:10px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.teams h3{font-size:15px;margin:0 0 8px}
+.teams ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.teams li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:7px 10px;font-size:14px}
+.teams li .dot{width:8px;height:28px;border-radius:4px}
+.teams li .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teams li .n small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.teams li .p{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap;text-align:right}
+.teams li .p small{display:block;font-weight:600;color:var(--mute);font-size:12px}
+.teams li .pow{color:var(--acc);font-family:Bungee,sans-serif;font-size:16px}
+.total{font-family:Bungee,sans-serif;font-size:26px;margin-top:8px}
+.banner{text-align:center;padding:16px;border-radius:16px;margin-top:16px;font-weight:800;font-size:22px}
+.banner.win{background:rgba(47,212,138,.15);color:var(--good)}
+.banner.lose{background:rgba(255,93,115,.15);color:var(--bad)}
+.banner.draw{background:var(--bg)}
+/* classement */
+#board h2{font-size:22px;margin:0 0 4px}
+#board .sub{color:var(--mute);margin:0 0 12px;font-size:14px}
+#board h3{font-size:15px;margin:18px 0 8px}
+ol.lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ol.lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--bg)}
+ol.lb li.me{outline:2px solid var(--acc)}
+ol.lb .rk{font-family:Bungee,sans-serif;color:var(--mute)}
+ol.lb li:nth-child(1) .rk{color:var(--acc)}
+ol.lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+ol.lb .tm{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
+ol.lb .tm small{font-weight:400;color:var(--mute);margin-left:6px}
+footer{grid-column:1/-1;color:var(--mute);font-size:12px;text-align:center}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.teams{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Enchères anime</h1>
+  <p>100 pièces, 6 personnages, un adversaire. Faites monter les enchères : la team la plus forte gagne.</p>
+</header>
+
+<main class="card">
+  <div id="menu" class="center">
+    <ul class="rules">
+      <li>Chaque joueur a <b>100 pièces</b> et doit recruter <b>6 personnages</b>.</li>
+      <li>Les personnages arrivent un par un. Enchérissez avant la fin du chrono : chaque nouvelle enchère relance le chrono.</li>
+      <li>La force de chaque personnage est <b>cachée</b> jusqu’à la fin. La team avec le plus de force gagne (à égalité, celui qui a gardé le plus de pièces).</li>
+    </ul>
+    <label class="field">Votre pseudo
+      <input class="txt" id="pseudo" maxlength="20" autocomplete="nickname" placeholder="ex. Marius">
+    </label>
+    <button class="go" id="btnCreate">Créer une partie</button>
+    <div class="row">
+      <label class="field">Code de la partie
+        <input class="txt" id="codeIn" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.15em">
+      </label>
+      <button class="ghost" id="btnJoin">Rejoindre</button>
+    </div>
+    <button class="ghost" id="btnSolo">Mode test : contre un robot</button>
+    <div class="msg bad" id="menuMsg"></div>
+  </div>
+
+  <div id="lobby" class="center hidden">
+    <h2 style="font-size:24px;margin:0;text-align:center">En attente de l’adversaire…</h2>
+    <div class="code" id="codeOut">----</div>
+    <p class="mute" style="text-align:center;margin:0">Donnez ce code à votre adversaire, ou envoyez-lui le lien.</p>
+    <button class="go" id="btnCopy">Copier le lien d’invitation</button>
+    <button class="ghost" id="btnCancel">Annuler</button>
+    <div class="msg" id="lobbyMsg"></div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="players">
+      <div class="pl" id="plMe"><div class="nm" id="nmMe"></div><div class="money" id="moMe">100</div><div class="slots" id="slMe"></div></div>
+      <div class="pl" id="plOpp"><div class="nm" id="nmOpp"></div><div class="money" id="moOpp">100</div><div class="slots" id="slOpp"></div></div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="char" id="char"><span class="num" id="cNum"></span><span class="anime" id="cAnime"></span><div class="name" id="cName"></div><div class="desc" id="cDesc"></div></div>
+      <div class="price"><span class="mute">Enchère actuelle</span><span class="big" id="price">0</span><span class="mute" id="leader">personne</span></div>
+      <div class="tbar"><i id="tbar"></i></div>
+      <div class="bids">
+        <button class="go" id="b0">Je prends à 0</button>
+        <button class="go" data-inc="1">+1</button>
+        <button class="go" data-inc="5">+5</button>
+        <button class="go" data-inc="10">+10</button>
+        <button class="go" data-inc="25">+25</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div id="final" class="hidden"></div>
+
+    <div class="teams">
+      <div><h3 id="tMeTitle">Votre team</h3><ol id="tMe"></ol><div class="total hidden" id="totMe"></div></div>
+      <div><h3 id="tOppTitle">Team adverse</h3><ol id="tOpp"></ol><div class="total hidden" id="totOpp"></div></div>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <button class="go hidden" id="btnAgain">Revanche</button>
+      <button class="ghost" id="btnQuit">Quitter</button>
+    </div>
+  </div>
+</main>
+
+<aside class="card" id="board">
+  <h2>Classement</h2>
+  <p class="sub" id="bSub">Chargement…</p>
+  <ol class="lb" id="lb"></ol>
+  <h3 id="vsTitle" class="hidden">Vos face-à-face</h3>
+  <ol class="lb" id="vs"></ol>
+</aside>
+
+<footer>Jeu de fans, non affilié aux éditeurs. Les personnages appartiennent à leurs auteurs respectifs. Les notes de force sont subjectives, pour le jeu.</footer>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const SB_URL = 'https://rxhzchxjdasztorwpijm.supabase.co';
+const KEY = 'sb_publishable_McseSXTM8vYousZgfr0GCg_lGFvMlQ2';
+const REST = SB_URL + '/rest/v1';
+const H = { apikey: KEY, 'Content-Type': 'application/json' };
+const sb = window.supabase ? window.supabase.createClient(SB_URL, KEY) : null;
+
+const ANIMES = {
+  op: ['One Piece', '#d6402f'], nar: ['Naruto', '#e8780c'], db: ['Dragon Ball', '#f2a20a'], ds: ['Demon Slayer', '#1f8a70'],
+  jjk: ['Jujutsu Kaisen', '#3b3fbf'], bc: ['Black Clover', '#2b2b2b'], csm: ['Chainsaw Man', '#c2185b'], tg: ['Tokyo Ghoul', '#5a1f2b'],
+  sl: ['Solo Leveling', '#3a2a8c'], ff: ['Fire Force', '#c74413'], aot: ['L’Attaque des Titans', '#5b5a3a'], mha: ['My Hero Academia', '#2a8f3c'],
+  hxh: ['Hunter x Hunter', '#2f7d32'], bl: ['Bleach', '#14141f'], opm: ['One Punch Man', '#d1a400'],
+};
+const RAW = `Monkey D. Luffy|op|70|Capitaine au chapeau de paille, corps élastique
+Roronoa Zoro|op|82|Sabreur aux trois lames, toujours perdu
+Sanji|op|78|Cuisinier qui ne se bat qu'avec les jambes
+Nami|op|25|Navigatrice qui contrôle la météo
+Usopp|op|30|Tireur d'élite et grand menteur
+Tony Tony Chopper|op|35|Renne médecin qui change de forme
+Nico Robin|op|45|Archéologue aux bras qui poussent partout
+Franky|op|50|Cyborg charpentier, SUPER !
+Brook|op|52|Squelette musicien et sabreur
+Jinbe|op|70|Homme-poisson maître du karaté
+Shanks le Roux|op|92|Empereur aux cheveux rouges, mentor de Luffy
+Barbe Blanche|op|93|Empereur capable de fissurer le monde
+Kaido|op|92|Empereur dragon, la créature la plus forte
+Big Mom|op|89|Empereur gourmande qui vole les âmes
+Barbe Noire|op|90|Pirate aux deux fruits du démon
+Portgas D. Ace|op|72|Frère de Luffy, poing ardent
+Trafalgar Law|op|80|Chirurgien de la mort, crée des Room
+Dracule Mihawk|op|88|Meilleur sabreur du monde
+Akainu|op|87|Amiral en chef au magma
+Boa Hancock|op|70|Impératrice pirate qui pétrifie
+Don Quichotte Doflamingo|op|76|Grand manipulateur aux fils
+Baggy le Clown|op|20|Clown découpable devenu empereur par erreur
+Monkey D. Garp|op|89|Héros de la Marine, grand-père de Luffy
+Gol D. Roger|op|94|Le Roi des pirates
+Naruto Uzumaki|nar|70|Ninja hyperactif qui porte Kyûbi
+Sasuke Uchiwa|nar|72|Dernier Uchiwa, Sharingan et Chidori
+Kakashi Hatake|nar|70|Ninja copieur au masque
+Itachi Uchiwa|nar|80|Frère de Sasuke, maître des illusions
+Madara Uchiwa|nar|95|Légende Uchiwa qui a tout manipulé
+Obito Uchiwa|nar|85|Homme masqué derrière la 4e guerre
+Minato Namikaze|nar|78|Quatrième Hokage, l'Éclair jaune
+Jiraiya|nar|72|Ermite des crapauds, maître de Naruto
+Tsunade|nar|66|Cinquième Hokage, force surhumaine
+Orochimaru|nar|70|Ninja serpent obsédé par l'immortalité
+Gaara|nar|68|Kazekage qui contrôle le sable
+Sakura Haruno|nar|45|Ninja médecin au poing dévastateur
+Rock Lee|nar|50|Spécialiste du taijutsu, sans ninjutsu
+Hinata Hyûga|nar|40|Héritière du Byakugan
+Pain|nar|82|Chef de l'Akatsuki aux six corps
+Kaguya Ôtsutsuki|nar|96|Déesse lapin, ancêtre du chakra
+Shikamaru Nara|nar|42|Génie paresseux qui contrôle les ombres
+Neji Hyûga|nar|48|Prodige du Byakugan
+Kisame Hoshigaki|nar|65|Requin de l'Akatsuki
+Hashirama Senju|nar|94|Premier Hokage, dieu des shinobis
+Son Goku|db|85|Saiyan au cœur pur, Ultra Instinct
+Vegeta|db|84|Prince des Saiyans, éternel rival
+Son Gohan|db|82|Fils de Goku au potentiel caché
+Piccolo|db|75|Namek, mentor de Gohan
+Freezer|db|92|Tyran de l'univers
+Cell|db|85|Bio-androïde parfait
+Majin Buu|db|88|Monstre rose qui transforme en bonbons
+Broly|db|98|Saiyan légendaire incontrôlable
+Beerus|db|99|Dieu de la destruction qui aime dormir
+Whis|db|100|Ange et maître de Beerus
+Trunks|db|80|Venu du futur avec son épée
+Krilin|db|45|Meilleur ami de Goku, Kienzan
+Yamcha|db|25|Ancien bandit du désert
+Jiren|db|98|Guerrier de l'univers 11
+C-18|db|50|Androïde devenue femme de Krilin
+Son Goten|db|60|Fils cadet de Goku
+Tanjiro Kamado|ds|55|Pourfendeur à l'odorat surdéveloppé
+Nezuko Kamado|ds|55|Sœur devenue démon, au bambou
+Zenitsu Agatsuma|ds|52|Peureux qui se bat en dormant
+Inosuke Hashibira|ds|50|Sauvage à la tête de sanglier
+Kyojuro Rengoku|ds|70|Pilier de la Flamme
+Giyu Tomioka|ds|70|Pilier de l'Eau
+Shinobu Kocho|ds|45|Pilier de l'Insecte au poison
+Tengen Uzui|ds|68|Pilier du Son, tout en éclat
+Muichiro Tokito|ds|66|Pilier de la Brume
+Mitsuri Kanroji|ds|64|Pilière de l'Amour à la lame souple
+Gyomei Himejima|ds|78|Pilier de la Roche, le plus fort
+Sanemi Shinazugawa|ds|70|Pilier du Vent
+Akaza|ds|75|Lune supérieure 3, combattant pur
+Douma|ds|77|Lune supérieure 2 aux éventails
+Kokushibo|ds|82|Lune supérieure 1 à six yeux
+Muzan Kibutsuji|ds|85|Premier démon, roi des démons
+Yoriichi Tsugikuni|ds|90|Créateur du Souffle du Soleil
+Satoru Gojo|jjk|95|Le sorcier aux yeux bandés, l'Infini
+Ryomen Sukuna|jjk|96|Roi des fléaux aux quatre bras
+Yuji Itadori|jjk|70|Réceptacle de Sukuna
+Megumi Fushiguro|jjk|65|Invocateur des dix ombres
+Nobara Kugisaki|jjk|45|Exorciste au marteau et aux clous
+Maki Zenin|jjk|72|Sans énergie occulte, force pure
+Toji Fushiguro|jjk|80|Tueur de sorciers
+Suguru Geto|jjk|78|Ancien meilleur ami de Gojo
+Yuta Okkotsu|jjk|88|Élève spécial hanté par Rika
+Aoi Todo|jjk|68|Échange de place en tapant des mains
+Kento Nanami|jjk|62|Exorciste salarié, ratio 7:3
+Mahito|jjk|70|Fléau qui remodèle les âmes
+Kenjaku|jjk|84|Cerveau qui change de corps
+Asta|bc|65|Sans magie, épées anti-magie
+Yuno|bc|78|Mage du vent, rival d'Asta
+Noelle Silva|bc|55|Princesse à la magie de l'eau
+Yami Sukehiro|bc|80|Capitaine du Taureau noir
+Julius Novachrono|bc|85|Empereur-mage du temps
+Lucius Zogratis|bc|92|Mage de l'âme, grand méchant final
+Mereoleona Vermillion|bc|74|Lionne de feu indomptable
+Licht|bc|75|Chef des elfes vengeurs
+Dante Zogratis|bc|70|Démon du corps de la Triade
+Denji|csm|50|Homme-tronçonneuse
+Power|csm|45|Démon du sang à cornes
+Aki Hayakawa|csm|40|Chasseur au démon renard
+Makima|csm|90|Démon du contrôle
+Kobeni Higashiyama|csm|20|Chasseuse anxieuse étrangement agile
+Reze|csm|58|Fille bombe
+Kishibe|csm|55|Chasseur vétéran le plus fort
+Pochita|csm|88|Le chien tronçonneuse, démon redouté
+Ken Kaneki|tg|60|Mi-humain mi-goule au masque
+Touka Kirishima|tg|50|Goule aux ailes de lapin
+Kishou Arima|tg|82|Faucheur invaincu du CCG
+Rize Kamishiro|tg|55|Goule gourmande à l'origine de tout
+Shuu Tsukiyama|tg|50|Le Gourmet
+Juuzou Suzuya|tg|52|Inspecteur aux couteaux
+Eto Yoshimura|tg|76|Chouette borgne et écrivaine
+Koutarou Amon|tg|55|Inspecteur droit dans ses bottes
+Sung Jinwoo|sl|78|Chasseur rang E devenu Monarque des ombres
+Cha Hae-In|sl|70|Chasseuse de rang S à l'épée
+Igris|sl|66|Chevalier écarlate de l'ombre
+Beru|sl|80|Roi fourmi devenu ombre
+Go Gun-Hee|sl|72|Président de l'Association des chasseurs
+Thomas Andre|sl|78|Le Goliath américain
+Antares|sl|90|Monarque de la destruction, roi des dragons
+Shinra Kusakabe|ff|68|Le pied du diable, sourire nerveux
+Arthur Boyle|ff|68|Chevalier roi de l'épée plasma
+Benimaru Shinmon|ff|80|Le plus fort pyrokinésiste
+Joker|ff|70|Mystérieux homme à la cigarette
+Maki Oze|ff|52|Contrôleuse de flammes et de muscles
+Akitaru Obi|ff|48|Capitaine sans pouvoir, tout en muscles
+Sho Kusakabe|ff|72|Frère de Shinra qui arrête le temps
+Eren Jäger|aot|45|Titan Assaillant, ennemi de toute liberté
+Mikasa Ackerman|aot|62|Soldat d'élite à l'écharpe rouge
+Livaï Ackerman|aot|70|Caporal-chef le plus fort de l'humanité
+Armin Arlert|aot|45|Stratège devenu Titan Colossal
+Erwin Smith|aot|40|Commandant du Bataillon d'exploration
+Reiner Braun|aot|60|Titan Cuirassé
+Bertolt Hoover|aot|62|Titan Colossal d'origine
+Annie Leonhart|aot|58|Titan Féminin
+Zeke Jäger|aot|65|Titan Bestial lanceur de pierres
+Hansi Zoë|aot|35|Scientifique passionnée de titans
+Izuku Midoriya|mha|62|Héritier du One For All
+Katsuki Bakugo|mha|72|Explosions et mauvais caractère
+All Might|mha|85|Symbole de la paix
+Shoto Todoroki|mha|72|Moitié glace, moitié feu
+All For One|mha|88|Voleur d'alters, grand méchant
+Endeavor|mha|75|Héros numéro un enflammé
+Hawks|mha|62|Héros ailé ultra rapide
+Tomura Shigaraki|mha|87|Désintègre tout ce qu'il touche
+Dabi|mha|70|Flammes bleues brûlantes
+Ochaco Uraraka|mha|40|Annule la gravité
+Shota Aizawa|mha|55|Efface les alters du regard
+Gon Freecss|hxh|55|Jeune chasseur en quête de son père
+Killua Zoldyck|hxh|62|Assassin électrique
+Hisoka|hxh|75|Magicien sadique à l'élastique
+Kurapika|hxh|66|Dernier Kurta aux chaînes
+Isaac Netero|hxh|85|Président aux mille mains
+Meruem|hxh|92|Roi des fourmis chimères
+Chrollo Lucilfer|hxh|74|Chef de la Brigade fantôme
+Leorio|hxh|30|Futur médecin au grand cœur
+Ichigo Kurosaki|bl|70|Shinigami remplaçant au grand sabre
+Sosuke Aizen|bl|94|Traître manipulateur, hypnose parfaite
+Byakuya Kuchiki|bl|75|Capitaine aux pétales de cerisier
+Kenpachi Zaraki|bl|82|Capitaine qui ne vit que pour le combat
+Rukia Kuchiki|bl|55|Shinigami de la glace
+Genryusai Yamamoto|bl|90|Capitaine-commandant du feu
+Ulquiorra Cifer|bl|78|Espada aux larmes vertes
+Kisuke Urahara|bl|82|Marchand au chapeau rayé et génie
+Yhwach|bl|96|Roi des Quincy qui voit l'avenir
+Saitama|opm|100|Héros chauve qui gagne en un coup
+Genos|opm|60|Cyborg disciple de Saitama
+Garou|opm|88|Chasseur de héros
+Tatsumaki|opm|85|Tornade de la terreur, télékinésiste
+Boros|opm|86|Seigneur des envahisseurs
+Luffy Gear 2|op|75|Sang qui pompe, vitesse décuplée
+Luffy Gear 4|op|85|Muscles gonflés de haki, Boundman
+Luffy Gear 5|op|93|Le dieu du soleil Nika, rire et cheveux blancs
+Naruto mode Ermite|nar|78|Énergie naturelle, yeux de crapaud
+Naruto mode Kyûbi|nar|88|Manteau de chakra doré
+Naruto mode Baryon|nar|95|Fusion ultime avec Kurama, à un prix terrible
+Sasuke Rinnegan|nar|93|Sharingan éternel et Rinnegan, Susanô complet
+Goku Super Saiyan|db|90|Cheveux dorés, colère sur Namek
+Goku Super Saiyan 3|db|93|Cheveux jusqu'aux genoux, pas de sourcils
+Goku Super Saiyan Blue|db|96|Ki divin aux cheveux bleus
+Goku Ultra Instinct|db|99|Le corps esquive tout seul, cheveux argentés
+Vegeta Super Saiyan Blue|db|95|Le prince au ki divin
+Vegeta Ultra Ego|db|97|Plus il prend de coups, plus il frappe fort
+Gohan Beast|db|97|Colère libérée, cheveux blancs dressés
+Gogeta Blue|db|99|Fusion de Goku et Vegeta par la danse
+Ichigo Bankai|bl|82|Tensa Zangetsu, sabre noir et vitesse
+Ichigo Hollow|bl|88|Masque hollow et cornes
+Ichigo Mugetsu|bl|94|Forme finale qui sacrifie ses pouvoirs
+Tanjiro Danse du dieu du feu|ds|68|Souffle du Soleil et marque de pourfendeur
+Asta mode Démon|bc|85|Corps noir et ailes de démon
+Kaneki Kakuja|tg|80|Mille-pattes en armure de kagune
+Eren Titan Assaillant|aot|72|Titan de 15 mètres
+Eren Titan Originel|aot|90|Le Grand Terrassement en marche
+Deku 100 % Full Cowl|mha|82|One For All à pleine puissance
+Gon adulte|hxh|85|Contrat de Nen qui le vieillit d'un coup
+Killua Godspeed|hxh|74|Électricité et réflexes divins
+Sung Jinwoo Monarque des ombres|sl|95|Armée d'ombres au complet
+Shinra Adolla Burst|ff|84|Vitesse proche de la lumière
+Yuji Black Flash|jjk|76|Frappe d'énergie occulte en chaîne
+Denji Chainsaw Man|csm|70|Tronçonneuses sur la tête et les bras
+Sukuna forme Heian|jjk|99|Forme originelle aux quatre bras et deux visages`;
+const CH = RAW.trim().split('\n').map((l, i) => { const [name, a, p, desc] = l.split('|'); return { i, name, a, pow: +p, desc }; });
+
+const BUDGET = 100, TEAM = 6, BID_MS = 10000, BUMP_MS = 5000, SOLD_MS = 2200, UNSOLD_MS = 1400;
+let channel = null, role = null, code = null, myName = '', oppName = '', myKey = '', solo = false;
+let phase = 'menu';            // menu | lobby | game | over
+let S = null;                  // état de l'enchère (tenu par l'hôte, recopié chez l'invité)
+let deadline = 0, tickT = null, recorded = false, meReady = false, oppReady = false, botT = null;
+const ME = () => role === 'host' ? 'h' : 'g', OP = () => role === 'host' ? 'g' : 'h';
+
+const show = v => { for (const s of ['menu', 'lobby', 'game']) $(s).classList.toggle('hidden', s !== v); };
+const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+const send = (event, payload) => channel && channel.send({ type: 'broadcast', event, payload });
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function getPseudo() {
+  const p = $('pseudo').value.trim().slice(0, 20);
+  if (!p) { $('menuMsg').textContent = 'Entrez un pseudo pour jouer'; $('pseudo').focus(); return null; }
+  try { localStorage.setItem('cm-pseudo', p); } catch (e) {}
+  $('menuMsg').textContent = ''; return p;
+}
+try { const p = localStorage.getItem('cm-pseudo'); if (p) $('pseudo').value = p; } catch (e) {}
+
+/* ---------------- réseau ---------------- */
+function enter(c, r) {
+  if (!sb) { $('menuMsg').textContent = 'Connexion impossible (bloqueur de scripts ?)'; return; }
+  const n = getPseudo(); if (!n) return;
+  myName = n; role = r; code = c; solo = false; myKey = r + '-' + Math.random().toString(36).slice(2, 8);
+  $('codeOut').textContent = code; $('lobbyMsg').textContent = r === 'guest' ? 'Connexion à la partie…' : '';
+  phase = 'lobby'; show('lobby');
+  channel = sb.channel('encheres-' + code, { config: { broadcast: { self: false }, presence: { key: myKey } } });
+  channel
+    .on('broadcast', { event: 'state' }, ({ payload: p }) => { if (role === 'guest') applyState(p); })
+    .on('broadcast', { event: 'bid' }, ({ payload: p }) => { if (role === 'host') hostBid('g', p.v); })
+    .on('broadcast', { event: 'again' }, () => { oppReady = true; tryRematch(); })
+    .on('presence', { event: 'sync' }, onPresence)
+    .subscribe(async s => {
+      if (s === 'SUBSCRIBED') await channel.track({ name: myName, role, t: Date.now() });
+      else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { leave(); $('menuMsg').textContent = 'Connexion au serveur impossible, réessayez.'; }
+    });
+  if (r === 'guest') setTimeout(() => { if (phase === 'lobby' && role === 'guest') { leave(); $('menuMsg').textContent = 'Partie introuvable : vérifiez le code.'; } }, 6000);
+}
+
+function onPresence() {
+  const ps = Object.entries(channel.presenceState()).map(([k, v]) => ({ k, ...v[0] })).sort((a, b) => a.t - b.t);
+  if (ps.findIndex(p => p.k === myKey) >= 2) { leave(); $('menuMsg').textContent = 'Cette partie est déjà complète.'; return; }
+  const other = ps.slice(0, 2).find(p => p.k !== myKey);
+  if (other && phase === 'lobby') {
+    if (role === 'guest' && other.role !== 'host') return;
+    oppName = String(other.name || 'Adversaire').slice(0, 20);
+    startGame();
+  } else if (!other && (phase === 'game' || phase === 'over')) {
+    stopTimers();
+    if (role === 'host') { phase = 'lobby'; show('lobby'); $('lobbyMsg').textContent = 'L’adversaire est parti. En attente d’un nouveau joueur…'; }
+    else { leave(); $('menuMsg').textContent = 'L’adversaire a quitté la partie.'; }
+  }
+}
+
+function startSolo() {
+  const n = getPseudo(); if (!n) return;
+  myName = n; oppName = 'Robot (test)'; role = 'host'; solo = true;
+  startGame();
+}
+
+function startGame() {
+  phase = 'game'; recorded = false; meReady = oppReady = false; S = null;
+  $('btnAgain').classList.add('hidden'); $('final').classList.add('hidden'); $('stage').classList.remove('hidden');
+  $('totMe').classList.add('hidden'); $('totOpp').classList.add('hidden');
+  $('nmMe').textContent = myName + ' (vous)'; $('nmOpp').textContent = oppName;
+  $('tOppTitle').textContent = 'Team de ' + oppName;
+  show('game');
+  if (role === 'host') {
+    S = { deck: shuffle(CH.map(c => c.i)), pos: -1, cur: -1, price: 0, lead: null, ph: 'bid', end: 0,
+          money: { h: BUDGET, g: BUDGET }, team: { h: [], g: [] }, last: null };
+    setTimeout(hostNext, 900);
+  }
+  clearInterval(tickT); tickT = setInterval(tick, 100);
+}
+
+/* ---------------- arbitre (hôte) ---------------- */
+const full = w => S.team[w].length >= TEAM;
+function broadcast() {
+  const p = { cur: S.cur, n: S.pos + 1, price: S.price, lead: S.lead, ph: S.ph, left: Math.max(0, S.end - performance.now()),
+              money: S.money, team: S.team, last: S.last };
+  send('state', p); applyState(p);
+}
+function hostNext() {
+  if (phase !== 'game') return;
+  if (full('h') && full('g')) { S.ph = 'over'; broadcast(); return; }
+  S.pos++; if (S.pos >= S.deck.length) { S.deck.push(...shuffle(CH.map(c => c.i))); }
+  S.cur = S.deck[S.pos]; S.price = 0; S.lead = null; S.ph = 'bid'; S.last = null; S.end = performance.now() + BID_MS;
+  broadcast();
+}
+function hostBid(w, v) {
+  if (!S || S.ph !== 'bid' || full(w) || S.lead === w) return;
+  v = Math.floor(+v);
+  if (!(v >= 0) || v > S.money[w]) return;
+  if (S.lead ? v <= S.price : v < S.price) return;
+  S.price = v; S.lead = w; S.end = Math.max(S.end, performance.now() + BUMP_MS);
+  broadcast();
+}
+function hostTick() {
+  const now = performance.now();
+  if (S.ph === 'bid' && now >= S.end) {
+    if (S.lead) { S.team[S.lead].push({ i: S.cur, p: S.price }); S.money[S.lead] -= S.price; S.last = { w: S.lead, p: S.price }; S.ph = 'sold'; S.end = now + SOLD_MS; }
+    else { S.ph = 'unsold'; S.end = now + UNSOLD_MS; }
+    broadcast();
+  } else if ((S.ph === 'sold' || S.ph === 'unsold') && now >= S.end) hostNext();
+  if (solo && S.ph === 'bid') botThink(now);
+}
+
+/* ---------------- robot du mode test ---------------- */
+let botNext = 0;
+function botThink(now) {
+  if (now < botNext || full('g') || S.lead === 'g') return;
+  botNext = now + 600 + Math.random() * 1400;
+  const c = CH[S.cur], left = TEAM - S.team.g.length;
+  const fair = Math.max(0, Math.round((c.pow - 35) * 0.9 + (Math.random() - .5) * 14));   // ce qu'il est prêt à payer
+  const cap = Math.min(fair, S.money.g - 0 * (left - 1));
+  const next = S.lead ? S.price + (Math.random() < .3 ? 5 : 1) : 0;
+  if (next <= cap) hostBid('g', next);
+}
+
+/* ---------------- affichage (les deux joueurs) ---------------- */
+let shownCur = -1, shownPh = '';
+function applyState(p) {
+  S = Object.assign(S || {}, p); deadline = performance.now() + p.left;
+  const me = ME(), op = OP();
+  // joueurs
+  $('moMe').textContent = p.money[me] + ' 🪙'; $('moOpp').textContent = p.money[op] + ' 🪙';
+  slots('slMe', p.team[me].length); slots('slOpp', p.team[op].length);
+  $('plMe').classList.toggle('lead', p.lead === me); $('plOpp').classList.toggle('lead', p.lead === op);
+  team('tMe', p.team[me], false); team('tOpp', p.team[op], false);
+  if (p.ph === 'over') { showFinal(p); return; }
+  if (p.cur < 0) return;
+  // carte
+  const c = CH[p.cur], [an, col] = ANIMES[c.a];
+  if (shownCur !== p.cur) {
+    shownCur = p.cur;
+    const el = $('char'); el.style.background = `linear-gradient(135deg, ${col}, ${shade(col)})`;
+    $('cAnime').textContent = an; $('cName').textContent = c.name; $('cDesc').textContent = c.desc; $('cNum').textContent = 'n° ' + p.n;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  }
+  $('price').textContent = p.price;
+  $('leader').textContent = p.lead ? (p.lead === me ? 'par vous' : 'par ' + oppName) : 'personne pour l’instant';
+  const st = $('status'); st.className = 'status';
+  if (p.ph === 'sold') {
+    const mine = p.last.w === me;
+    st.textContent = (mine ? 'Vous recrutez ' : oppName + ' recrute ') + c.name + ' pour ' + p.last.p + ' pièce' + (p.last.p > 1 ? 's' : '') + ' !';
+    st.classList.add(mine ? 'good' : 'bad');
+  } else if (p.ph === 'unsold') st.textContent = 'Personne n’en veut, au suivant !';
+  else if (p.team[me].length >= TEAM) st.textContent = 'Votre team est complète : vous regardez ' + oppName + ' compléter la sienne.';
+  else st.textContent = '';
+  updButtons();
+}
+function updButtons() {
+  if (!S || S.cur < 0) return;
+  const me = ME(), can = S.ph === 'bid' && S.team[me].length < TEAM && S.lead !== me;
+  $('b0').classList.toggle('hidden', !!S.lead);
+  $('b0').disabled = !can;
+  for (const b of document.querySelectorAll('[data-inc]')) {
+    const val = S.lead ? S.price + +b.dataset.inc : +b.dataset.inc;
+    b.textContent = '+' + b.dataset.inc + ' → ' + val;
+    b.dataset.val = val;
+    b.disabled = !can || val > S.money[me];
+  }
+}
+function slots(id, n) { const el = $(id); el.textContent = ''; for (let i = 0; i < TEAM; i++) { const s = document.createElement('i'); if (i < n) s.className = 'on'; el.appendChild(s); } }
+function team(id, list, reveal) {
+  const ol = $(id); ol.textContent = '';
+  for (const t of list) {
+    const c = CH[t.i], [an, col] = ANIMES[c.a];
+    const li = document.createElement('li');
+    const d = document.createElement('span'); d.className = 'dot'; d.style.background = col;
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = c.name; const sm = document.createElement('small'); sm.textContent = an; n.appendChild(sm);
+    const p = document.createElement('span'); p.className = 'p';
+    if (reveal) { const pw = document.createElement('span'); pw.className = 'pow'; pw.textContent = c.pow; p.appendChild(pw); const s2 = document.createElement('small'); s2.textContent = t.p + ' pièces'; p.appendChild(s2); }
+    else p.textContent = t.p + ' 🪙';
+    li.append(d, n, p); ol.appendChild(li);
+  }
+}
+function shade(hex) { const n = parseInt(hex.slice(1), 16); const f = x => Math.max(0, Math.round(x * .55)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+
+function tick() {
+  if (role === 'host' && S && S.deck && phase === 'game') hostTick();
+  if (!S || S.ph !== 'bid') { $('tbar').style.width = '0%'; return; }
+  const left = Math.max(0, deadline - performance.now());
+  $('tbar').style.width = Math.min(100, left / BID_MS * 100) + '%';
+  $('tbar').style.background = left < 3000 ? 'var(--bad)' : 'var(--acc)';
+}
+
+function bid(v) {
+  if (!S || S.ph !== 'bid') return;
+  if (role === 'host') hostBid('h', v); else send('bid', { v });
+}
+$('b0').addEventListener('click', () => bid(0));
+for (const b of document.querySelectorAll('[data-inc]')) b.addEventListener('click', () => bid(+b.dataset.val));
+
+/* ---------------- fin de partie ---------------- */
+function showFinal(p) {
+  if (phase === 'over') return;
+  phase = 'over';
+  const me = ME(), op = OP();
+  const pw = w => p.team[w].reduce((s, t) => s + CH[t.i].pow, 0);
+  const a = pw(me), b = pw(op);
+  team('tMe', p.team[me], true); team('tOpp', p.team[op], true);
+  $('totMe').textContent = 'Force : ' + a; $('totOpp').textContent = 'Force : ' + b;
+  $('totMe').classList.remove('hidden'); $('totOpp').classList.remove('hidden');
+  let res = a > b ? 1 : a < b ? -1 : 0;
+  if (!res) res = p.money[me] > p.money[op] ? 1 : p.money[me] < p.money[op] ? -1 : 0;
+  $('stage').classList.add('hidden');
+  const f = $('final'); f.classList.remove('hidden');
+  f.className = 'banner ' + (res > 0 ? 'win' : res < 0 ? 'lose' : 'draw');
+  f.textContent = res > 0 ? `VICTOIRE ! Votre team : ${a} de force contre ${b}.` : res < 0 ? `DÉFAITE… ${oppName} gagne avec ${b} de force contre ${a}.` : `ÉGALITÉ PARFAITE : ${a} partout et autant de pièces.`;
+  if (a === b && res) f.textContent += ' Départagés par les pièces restantes.';
+  $('btnAgain').classList.remove('hidden'); $('btnAgain').disabled = false; $('btnAgain').textContent = 'Revanche';
+  if (res > 0 && !solo && !recorded) {
+    recorded = true;
+    fetch(REST + '/anime_duel', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ winner: myName, loser: oppName }) }).then(loadBoard, loadBoard);
+  } else setTimeout(loadBoard, 1500);
+}
+function tryRematch() { if (meReady && oppReady && phase === 'over') { shownCur = -1; startGame(); } }
+$('btnAgain').addEventListener('click', () => {
+  if (solo) { shownCur = -1; startGame(); return; }
+  meReady = true; send('again', {}); $('btnAgain').textContent = 'En attente de l’adversaire…'; $('btnAgain').disabled = true; tryRematch();
+});
+
+function stopTimers() { clearInterval(tickT); tickT = null; }
+function leave() {
+  stopTimers();
+  if (channel) { try { channel.untrack(); sb.removeChannel(channel); } catch (e) {} }
+  channel = null; solo = false; phase = 'menu'; S = null; shownCur = -1; show('menu');
+}
+
+$('btnCreate').addEventListener('click', () => enter(newCode(), 'host'));
+$('btnJoin').addEventListener('click', () => {
+  const c = $('codeIn').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(c)) { $('menuMsg').textContent = 'Le code fait 4 caractères.'; return; }
+  enter(c, 'guest');
+});
+$('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
+$('btnSolo').addEventListener('click', startSolo);
+$('btnCancel').addEventListener('click', leave);
+$('btnQuit').addEventListener('click', leave);
+$('btnCopy').addEventListener('click', async () => {
+  const url = location.origin + location.pathname + '?partie=' + code;
+  try { await navigator.clipboard.writeText(url); $('lobbyMsg').textContent = 'Lien copié : ' + url; } catch (e) { $('lobbyMsg').textContent = url; }
+});
+const inv = new URLSearchParams(location.search).get('partie');
+if (inv) { $('codeIn').value = inv.toUpperCase().slice(0, 4); $('btnJoin').focus(); }
+
+/* ---------------- classement ---------------- */
+function li(cls, parts, small) {
+  const el = document.createElement('li'); if (cls) el.className = cls;
+  for (const [c, t] of parts) { const x = document.createElement('span'); x.className = c; x.textContent = t; el.appendChild(x); }
+  if (small) { const s = document.createElement('small'); s.textContent = small; el.lastChild.appendChild(s); }
+  return el;
+}
+async function loadBoard() {
+  try {
+    const r = await fetch(REST + '/anime_duel?select=winner,loser,created_at&order=created_at.desc&limit=5000', { headers: H });
+    if (!r.ok) throw 0;
+    const rows = await r.json(), P = new Map(), meId = ($('pseudo').value || myName || '').trim().toLowerCase();
+    const get = n => { const k = n.toLowerCase(); if (!P.has(k)) P.set(k, { name: n, w: 0, l: 0 }); return P.get(k); };
+    for (const x of rows) { get(x.winner).w++; get(x.loser).l++; }
+    const list = [...P.values()].sort((a, b) => b.w - a.w || a.l - b.l).slice(0, 30);
+    $('lb').textContent = '';
+    $('bSub').textContent = list.length ? 'Victoires / défaites · en direct' : 'Aucune partie : à vous de commencer !';
+    list.forEach((x, i) => $('lb').appendChild(li(x.name.toLowerCase() === meId ? 'me' : '', [['rk', i + 1], ['nm', x.name], ['tm', x.w + ' V']], `${x.l} D`)));
+    const vs = new Map();
+    for (const x of rows) {
+      const w = x.winner.toLowerCase(), l = x.loser.toLowerCase(); if (w !== meId && l !== meId) continue;
+      const o = w === meId ? x.loser : x.winner, k = o.toLowerCase();
+      if (!vs.has(k)) vs.set(k, { name: o, w: 0, l: 0 }); vs.get(k)[w === meId ? 'w' : 'l']++;
+    }
+    $('vs').textContent = ''; $('vsTitle').classList.toggle('hidden', !vs.size);
+    [...vs.values()].forEach(x => $('vs').appendChild(li('', [['rk', 'vs'], ['nm', x.name], ['tm', x.w + ' V']], `${x.l} D`)));
+  } catch (e) { $('bSub').textContent = 'Classement indisponible pour le moment'; }
+}
+$('pseudo').addEventListener('change', loadBoard);
+loadBoard(); setInterval(loadBoard, 20000);
+}
+</script>
+</body>
+</html>
